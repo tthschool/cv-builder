@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>履歴書メーカー</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; color: #333; }
+
+  header {
+    background: #1a1a2e;
+    color: white;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 24px; font-weight: 700; }
+  header span { font-size: 13px; opacity: 0.6; }
+
+  .container { max-width: 860px; margin: 32px auto; padding: 0 20px 60px; }
+
+  .section {
+    background: white;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    overflow: hidden;
+  }
+  .section-title {
+    background: #16213e;
+    color: white;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-body { padding: 20px; }
+
+  .field-grid { display: grid; gap: 16px; }
+  .field-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .field-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .field-grid.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; }
+  input[type=text], input[type=email], input[type=number], select, textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color .2s;
+    background: #fafafa;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #4a90e2;
+    background: white;
+  }
+  textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+
+  .photo-area {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .photo-preview {
+    width: 80px; height: 100px;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #aaa;
+    font-size: 11px;
+    text-align: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    background: #fafafa;
+  }
+  .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-upload-label {
+    display: inline-block;
+    padding: 8px 16px;
+    background: #f0f4ff;
+    border: 1.5px solid #4a90e2;
+    color: #4a90e2;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #photoInput { display: none; }
+
+  /* Entry rows (education/license) */
+  .entry-list { display: flex; flex-direction: column; gap: 8px; }
+  .entry-row {
+    display: grid;
+    grid-template-columns: 90px 70px 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .entry-row input { font-size: 14px; }
+  .btn-remove {
+    background: none;
+    border: none;
+    color: #ccc;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color .2s, background .2s;
+  }
+  .btn-remove:hover { color: #e74c3c; background: #ffeaea; }
+  .btn-add {
+    margin-top: 10px;
+    padding: 7px 16px;
+    background: #f0f4ff;
+    border: 1.5px dashed #4a90e2;
+    color: #4a90e2;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    transition: background .2s;
+  }
+  .btn-add:hover { background: #e8effe; }
+
+  .entry-header {
+    display: grid;
+    grid-template-columns: 90px 70px 1fr auto;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .entry-header span { font-size: 11px; font-weight: 600; color: #999; }
+
+  select.gender-select { font-size: 14px; }
+
+  .generate-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity .2s, transform .1s;
+    margin-top: 8px;
+  }
+  .generate-btn:hover { opacity: .9; }
+  .generate-btn:active { transform: scale(.99); }
+  .generate-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .status-msg {
+    text-align: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: #666;
+    min-height: 20px;
+  }
+  .status-msg.error { color: #e74c3c; }
+  .status-msg.success { color: #27ae60; }
+
+  .divider { border: none; border-top: 1px solid #f0f0f0; margin: 16px 0; }
+
+  @media (max-width: 600px) {
+    .field-grid.cols-2, .field-grid.cols-3, .field-grid.cols-4 { grid-template-columns: 1fr; }
+    .entry-row { grid-template-columns: 80px 60px 1fr auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📄 履歴書メーカー</h1>
+    <span>Japanese CV Generator — outputs .docx in rirekisho format</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <form id="cvForm" enctype="multipart/form-data">
+
+    <!-- Personal Info -->
+    <div class="section">
+      <div class="section-title">👤 基本情報 Personal Info</div>
+      <div class="section-body">
+        <div class="field-grid cols-2" style="margin-bottom:16px">
+          <div>
+            <label>ふりがな (Name reading)</label>
+            <input type="text" name="furiganaName" placeholder="グエン・ホアン・フック">
+          </div>
+          <div class="photo-area" style="grid-row: span 2;">
+            <div>
+              <div class="photo-preview" id="photoPreview" onclick="document.getElementById('photoInput').click()">
+                <span>写真<br>クリックして<br>アップロード</span>
+              </div>
+            </div>
+            <div>
+              <label class="photo-upload-label" for="photoInput">📷 写真を選択</label>
+              <input type="file" id="photoInput" name="photo" accept="image/*" onchange="previewPhoto(this)">
+              <p style="font-size:11px;color:#999;margin-top:6px">推奨: 3×4cm<br>縦向きの顔写真</p>
+            </div>
+          </div>
+          <div>
+            <label>氏名 Full Name</label>
+            <input type="text" name="name" placeholder="NGUYEN HOANG PHUC">
+          </div>
+        </div>
+
+        <div class="field-grid cols-4" style="margin-bottom:16px">
+          <div>
+            <label>生年 (Year)</label>
+            <input type="number" name="birthYear" placeholder="2003" min="1900" max="2099">
+          </div>
+          <div>
+            <label>月 (Month)</label>
+            <input type="number" name="birthMonth" placeholder="12" min="1" max="12">
+          </div>
+          <div>
+            <label>日 (Day)</label>
+            <input type="number" name="birthDay" placeholder="30" min="1" max="31">
+          </div>
+          <div>
+            <label>性別 Gender</label>
+            <select name="gender" class="gender-select">
+              <option value="男">男 (Male)</option>
+              <option value="女">女 (Female)</option>
+            </select>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="field-grid cols-2" style="margin-bottom:16px">
+          <div>
+            <label>ふりがな (Address reading)</label>
+            <input type="text" name="furiganaAddr" placeholder="ホーチミン タンフー フートホア レラン９８">
+          </div>
+          <div>
+            <label>郵便番号 Postal Code</label>
+            <input type="text" name="postalCode" placeholder="72012">
+          </div>
+        </div>
+
+        <div class="field-grid" style="margin-bottom:16px">
+          <div>
+            <label>現住所 Address</label>
+            <input type="text" name="address" placeholder="ベトナム社会主義共和国 ホーチミン市タンフー区フートホア坊 レラン９８">
+          </div>
+        </div>
+
+        <div class="field-grid cols-2" style="margin-bottom:16px">
+          <div>
+            <label>電話 Phone</label>
+            <input type="text" name="phone" placeholder="0767257094">
+          </div>
+          <div>
+            <label>E-mail</label>
+            <input type="email" name="email" placeholder="example@gmail.com">
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="field-grid cols-2">
+          <div>
+            <label>連絡先ふりがな Contact address reading (if different)</label>
+            <input type="text" name="furiganaContact" placeholder="同上の場合は空白">
+          </div>
+          <div>
+            <label>連絡先 Contact address (if different)</label>
+            <input type="text" name="contactAddr" placeholder="同上（現住所に同じ）">
+          </div>
+          <div>
+            <label>連絡先電話 Contact phone (if different)</label>
+            <input type="text" name="contactPhone" placeholder="同上">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Education -->
+    <div class="section">
+      <div class="section-title">🎓 学歴 Education</div>
+      <div class="section-body">
+        <div class="entry-header">
+          <span>年 Year</span><span>月 Month</span><span>内容 Description</span><span></span>
+        </div>
+        <div class="entry-list" id="eduList"></div>
+        <button type="button" class="btn-add" onclick="addEntry('edu')">＋ 学歴を追加</button>
+      </div>
+    </div>
+
+    <!-- Work History -->
+    <div class="section">
+      <div class="section-title">💼 職歴 Work History</div>
+      <div class="section-body">
+        <div class="entry-header">
+          <span>年 Year</span><span>月 Month</span><span>内容 Description</span><span></span>
+        </div>
+        <div class="entry-list" id="workList"></div>
+        <button type="button" class="btn-add" onclick="addEntry('work')">＋ 職歴を追加</button>
+      </div>
+    </div>
+
+    <!-- Licenses -->
+    <div class="section">
+      <div class="section-title">📜 免許・資格 Licenses & Certifications</div>
+      <div class="section-body">
+        <div class="entry-header">
+          <span>年 Year</span><span>月 Month</span><span>内容 Description</span><span></span>
+        </div>
+        <div class="entry-list" id="licList"></div>
+        <button type="button" class="btn-add" onclick="addEntry('lic')">＋ 資格を追加</button>
+      </div>
+    </div>
+
+    <!-- PR -->
+    <div class="section">
+      <div class="section-title">✍️ 志望の動機・自己PR・趣味・特技</div>
+      <div class="section-body">
+        <label>志望の動機、自己PR、趣味・特技など</label>
+        <textarea name="pr" placeholder="【自己PR】&#10;大学で情報技術を専攻し...&#10;&#10;【志望の動機】&#10;..."></textarea>
+      </div>
+    </div>
+
+    <!-- Wish -->
+    <div class="section">
+      <div class="section-title">📝 本人希望記入欄</div>
+      <div class="section-body">
+        <label>給料・職種・勤務時間・勤務地・その他についての希望</label>
+        <textarea name="wish" placeholder="貴社の規定に従います。" style="min-height:80px"></textarea>
+      </div>
+    </div>
+
+    <!-- Commute -->
+    <div class="section">
+      <div class="section-title">🚉 通勤・家族情報</div>
+      <div class="section-body">
+        <div class="field-grid cols-4">
+          <div>
+            <label>通勤時間 時 (Hours)</label>
+            <input type="number" name="commuteH" placeholder="1" min="0" max="9">
+          </div>
+          <div>
+            <label>通勤時間 分 (Minutes)</label>
+            <input type="number" name="commuteM" placeholder="30" min="0" max="59">
+          </div>
+          <div>
+            <label>扶養家族数 (Dependents, excl. spouse)</label>
+            <input type="number" name="dependents" placeholder="0" min="0">
+          </div>
+          <div>
+            <label>配偶者 Spouse</label>
+            <select name="spouse">
+              <option value="無">無 (None)</option>
+              <option value="有">有 (Yes)</option>
+            </select>
+          </div>
+          <div>
+            <label>配偶者の扶養義務 Spouse dependency</label>
+            <select name="spouseDep">
+              <option value="無">無 (None)</option>
+              <option value="有">有 (Yes)</option>
+            </select>
+          </div>
+          <div>
+            <label>最寄り駅 線 (Train line)</label>
+            <input type="text" name="stationLine" placeholder="山手">
+          </div>
+          <div>
+            <label>最寄り駅 駅 (Station name)</label>
+            <input type="text" name="stationName" placeholder="渋谷">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="generate-btn" id="generateBtn">
+      📥 履歴書を生成 (.docx)
+    </button>
+    <div class="status-msg" id="statusMsg"></div>
+
+  </form>
+</div>
+
+<script>
+const counters = { edu: 0, work: 0, lic: 0 };
+
+function addEntry(prefix) {
+  const i = counters[prefix]++;
+  const list = document.getElementById(prefix + 'List');
+  const row = document.createElement('div');
+  row.className = 'entry-row';
+  row.dataset.index = i;
+  row.innerHTML = `
+    <input type="number" name="${prefix}_year_${i}" placeholder="2021" min="1900" max="2099">
+    <input type="number" name="${prefix}_month_${i}" placeholder="4" min="1" max="12">
+    <input type="text" name="${prefix}_desc_${i}" placeholder="内容を入力">
+    <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+  `;
+  list.appendChild(row);
+}
+
+// Init with one row each
+addEntry('edu');
+addEntry('edu');
+addEntry('lic');
+
+// Prefill sample data
+document.querySelector('[name=furiganaName]').value = '';
+document.querySelector('[name=name]').value = '';
+
+function previewPhoto(input) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById('photoPreview');
+    preview.innerHTML = `<img src="${e.target.result}" alt="photo">`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+document.getElementById('cvForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('generateBtn');
+  const msg = document.getElementById('statusMsg');
+  btn.disabled = true;
+  btn.textContent = '⏳ 生成中...';
+  msg.textContent = '';
+  msg.className = 'status-msg';
+
+  try {
+    const formData = new FormData(e.target);
+    const res = await fetch('/generate', { method: 'POST', body: formData });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Server error');
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rirekisho.docx';
+    a.click();
+    URL.revokeObjectURL(url);
+
+    msg.textContent = '✅ 履歴書が生成されました！';
+    msg.className = 'status-msg success';
+  } catch (err) {
+    msg.textContent = '❌ エラー: ' + err.message;
+    msg.className = 'status-msg error';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📥 履歴書を生成 (.docx)';
+  }
+});
+</script>
+</body>
+</html>
